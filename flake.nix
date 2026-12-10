@@ -52,6 +52,8 @@
           packages =
             with pkgs;
             [
+              swi-prolog
+              (pkgs.callPackage ./prolog-fmt.nix { })
               rustfmt
               rust-analyzer
               rustPackages.clippy

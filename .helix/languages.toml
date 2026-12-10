@@ -1,0 +1,5 @@
+[[language]]
+name = "prolog"
+comment-token = "%"
+formatter = { command = "prolog-fmt", args = ["--swi"] }
+auto-format = true

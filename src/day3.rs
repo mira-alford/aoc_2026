@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 fn parse(input: String) -> HashSet<(isize, isize)> {
     HashSet::from_iter(
