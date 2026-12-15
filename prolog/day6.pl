@@ -206,18 +206,49 @@ coords_eq([X,Y],[A,B]) :-
     X #= A,
     Y #= B.
 
+vec_mul(C,[X1,Y1],[X2,Y2]) :-
+    {X2 = X1 * C},
+    {Y2 = Y1 * C}.
+
+vec_add([X1,Y1],[X2,Y2],[X3,Y3]) :-
+    {X3 = X1 + X2},
+    {Y3 = Y1 + Y2}.
+
+vec_sub([X1,Y1],[X2,Y2],[X3,Y3]) :-
+    {X3 = X1 - X2},
+    {Y3 = Y1 - Y2}.
+
 :- use_module(library(clpr)).
 
-part2(Fx,Fy,R,Dx,Dy,C,Targets) :-
-% Targets = [[11,20],[10,22],[11,20],[_,_]],
-    Targets = [[11,20],[10,_],[_,_],[_,_]],
-    % Targets = [[47,30],[29,59],[56,35],[_,_]],
-    maplist(coords,[1,2,3,7],C),
-    maplist(fit(Dx,Dy,Fx,Fy,R),C,C1),
+coefs([L1,L2,L3,LG],C1,C2) :-
+    maplist(coords,[L1,L2,L3,LG],[P,P1,P2,G]),
+    vec_sub(P1,P,B1),
+    vec_sub(P2,P,B2),
+    vec_mul(C1,B1,I),
+    vec_mul(C2,B2,J),
+    vec_add(I,J,Delta),
+    vec_add(P,Delta,G).
+
+part2(C1,C2,G) :-
+    coefs([1,2,3,2026],C1,C2),
+    % Transformed = [[11.0,20.0],[10.0,22.0],[12.0,20.0],[_,_]],
+    Transformed = [[47,30],[29,59],[56,35],[_,_]],
+    Transformed = [P,P1,P2,G],
+    vec_sub(P1,P,B1),
+    vec_sub(P2,P,B2),
+    vec_mul(C1,B1,I),
+    vec_mul(C2,B2,J),
+    vec_add(I,J,Delta),
+    vec_add(P,Delta,G).
+
+%    Targets = [[11,20],[10,_],[_,_],[_,_]],
+%    Targets = [[47,30],[29,59],[56,35],[_,_]],
+
+%    maplist(fit(Dx,Dy,Fx,Fy,R),C,C1),
 %    maplist(offset([Dx,Dy]),C,C1),
 %    maplist(flip(Cx,Cy),C1,C2),
 %    maplist(rotate(R),C2,C3),
-    maplist(coords_eq,C1,Targets).
+%    maplist(coords_eq,C1,Targets).
 
 day6(Part, Result) :-
     member(Part, [part1, part2]),
