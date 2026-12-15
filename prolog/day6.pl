@@ -1,6 +1,7 @@
 :- use_module(library(clpfd)).
-:- use_module(library(clpr)).
+:- use_module(library(readutil)).
 :- use_module(library(dcg/basics)).
+:- use_module(library(pcre)).
 
 % Parsing:
 
@@ -152,42 +153,54 @@ coords(Light,[X,Y]) :-
     !.
 
 
-vec_mul(C,[X1,Y1],[X2,Y2]) :-
-    {X2 = X1 * C},
-    {Y2 = Y1 * C}.
+dims(N) :-
+    aggregate_all(count,light(L),Count),
+    Count #= N * N,
+    N #>= 0.
 
-vec_add([X1,Y1],[X2,Y2],[X3,Y3]) :-
-    {X3 = X1 + X2},
-    {Y3 = Y1 + Y2}.
 
-vec_sub([X1,Y1],[X2,Y2],[X3,Y3]) :-
-    {X3 = X1 - X2},
-    {Y3 = Y1 - Y2}.
+flip(0,[X,Y],[X,Y]).
+flip(1,[X1,Y],[X2,Y]) :- X2 #= -X1.
 
-coefs([L1,L2,L3,LG],C1,C2) :-
-    maplist(coords,[L1,L2,L3,LG],[P,P1,P2,G]),
-    vec_sub(P1,P,B1),
-    vec_sub(P2,P,B2),
-    vec_mul(C1,B1,I),
-    vec_mul(C2,B2,J),
-    vec_add(I,J,Delta),
-    vec_add(P,Delta,G).
 
-part2(C1,C2,G) :-
-    coefs([1,2,3,2026],C1,C2),
-    Transformed = [[47,30],[29,59],[56,35],[_,_]],
-    Transformed = [P,P1,P2,G],
-    vec_sub(P1,P,B1),
-    vec_sub(P2,P,B2),
-    vec_mul(C1,B1,I),
-    vec_mul(C2,B2,J),
-    vec_add(I,J,Delta),
-    vec_add(P,Delta,G).
+rotate(0,[X,Y],[X,Y]).
+
+rotate(N,[X,Y],[X2,Y2]) :-
+    N in 1..3,
+    dims(Dims),
+    Mid is Dims // 2,
+    XT  #= X - Mid,
+    YT  #= Y - Mid,
+    XT1 #= -YT,
+    YT1 #= XT,
+    X1  #= XT1 + Mid,
+    Y1  #= YT1 + Mid,
+    M   #= N-1,
+    rotate(M,[X1,Y1],[X2,Y2]).
+
+% offset([DX,DY],[X,Y],[X1,Y1]) :-
+%     X1  #= X + DX,
+%     Y1  #= Y + DY.
+
+rebase([XB,YB],[X,Y],[X1,Y1]) :-
+    X1 #= X - XB,
+    Y1 #= Y - YB.
+
+coords_eq([X,Y],[A,B]) :-
+    X  #= A,
+    Y  #= B.
+
+:- use_module(library(clpr)).
+
+part2(F,R,Dx,Dy,Targets) :-
+    Targets = [[11,20],[_,_],[_,_],[_,_]],
+    maplist(coords,[1,2,3,7],[P1,P2,P3,P4]),
+    maplist(rebase(P1),[P2,P3],C),
+    maplist(flip(F),C,C1),
+    maplist(rotate(R),C1,C2),
+    maplist(coords_eq,C2,Targets).
 
 day6(Part, Result) :-
-    load("./inputs/day6"),
-    !,
     member(Part, [part1, part2]),
-    (  (Part = part1, once(part1(Result,_)))
-    ;  (Part = part2, once(part2(_,_,Result)))
-    ).
+    load("./test_input"),
+    (Part=part1 -> once(part1(Result))).
