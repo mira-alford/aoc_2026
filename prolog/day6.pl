@@ -26,7 +26,6 @@ lines -->
     "-",
     list(N,Adjs),
     "\n",
-% add wires:
     {forall(member(Adj, Adjs), assertz(wire(N,Adj)))},
     lines.
 
@@ -37,113 +36,22 @@ load(File) :-
     once(phrase_from_file(lines, File, [])),
     forall(adj(A,B), (light(A) -> true ; assertz(light(A)))).
 
-% Adjacency Rule:
+% Graph Rep:
 
 adj(A,B) :-
-    wire(A,B)
-            ; wire(B,A).
-
-% adj(A,empty(e,A)) :- edge(A).
-% adj(A,empty(c1,A)) :- corner(A).
-% adj(A,empty(c2,A)) :- corner(A).
-
-
-% pad_adj(A,B)                    :- adj(A,B).
-% pad_adj(empty(_,A), empty(_,B)) :- adj(A,B).
+    (  wire(A,B)
+    ;  wire(B,A)
+    ).
 
 neighbours(N,Count) :-
-    aggregate_all(set(A), adj(N,A), S),
-    length(S,Count).
+    light(N),
+    aggregate_all(count, adj(N,_), Count).
 
 corner(N) :- neighbours(N,2).
 
 edge(N) :- neighbours(N,3).
 
-% pad_adj(A,empty(corner,A,0))                 :- corner(A).
-% pad_adj(A,empty(corner,A,0))                 :- corner(A).
-% pad_adj(A,empty(corner,A,1))                 :- corner(A).
-% pad_adj(A,empty(corner,A,1))                 :- corner(A).
-% pad_adj(A,empty(edge,A,0))                   :- edge(A).
-% pad_adj(A,empty(edge,A,0))                   :- edge(A).
-% pad_adj(empty(corner,A,0),empty(corner,A,1)) :- corner(A).
-% pad_adj(empty(corner,A,0),empty(corner,A,1)) :- corner(A).
-% pad_adj(empty(),B) :-
-% pad_adj(empty(),B) :-
-
-%     .
-%     .
-
-% square(A,B,C,D) :-
-% square(A,B,C,D) :-
-%     adj(A,B),
-%     adj(A,B),
-%     adj(B,C),
-%     adj(B,C),
-%     adj(C,D),
-%     adj(C,D),
-%     adj(D,A),
-%     adj(D,A),
-%     A \= C,
-%     A \= C,
-%     B \= D.
-%     B \= D.
-
-% step(Prev,Mid,Next) :-
-% step(Prev,Mid,Next) :-
-%     square(Prev,A,Mid,B),
-%     square(Prev,A,Mid,B),
-%     square(Mid,C,Next,D),
-%     square(Mid,C,Next,D),
-%     C\=A,
-%     C\=A,
-%     C\=B,
-%     C\=B,
-%     D\=A,
-%     D\=A,
-%     D\=B.
-%     D\=B.
-
-% dims(N) :-
-% dims(N) :-
-%     aggregate_all(count, light(_), Count),
-%     aggregate_all(count, light(_), Count),
-%     N * N #= Count,
-%     N * N #= Count,
-%     N     #>= 0.
-%     N     #>= 0.
-
-% line(Fst,Snd,L,Line) :-
-% line(Fst,Snd,L,Line) :-
-%     \+ step(Fst,Snd,_),
-%     \+ step(Fst,Snd,_),
-%     append([Snd,Fst],L,Line),
-%     append([Snd,Fst],L,Line),
-%     write(Line).
-%     write(Line).
-
-% line(Fst,Snd,L,Line) :-
-% line(Fst,Snd,L,Line) :-
-%     step(Fst,Snd,Next),
-%     step(Fst,Snd,Next),
-%     line(Snd,Next,[Fst|L],Line).
-%     line(Snd,Next,[Fst|L],Line).
-
-% part1(Result) :-
-% part1(Result) :-
-%     dims(Dims),
-%     dims(Dims),
-%     once(corner(Corner)),
-%     once(corner(Corner)),
-%     square(Corner,_,Next,_),
-%     square(Corner,_,Next,_),
-%     once(line(Corner,Next,[],Line)),
-%     once(line(Corner,Next,[],Line)),
-%     M is (Dims - 1) // 2,
-%     M is (Dims - 1) // 2,
-%     nth0(M,Line,Result). :-
-%     nth0(M,Line,Result).
-
-% dynamic coord/3.
+% Solution:
 
 all_different([]).
 all_different([X|Xs]) :-
@@ -151,135 +59,165 @@ all_different([X|Xs]) :-
     all_different(Xs).
 
 
-line(Fst, Snd, Thrd) :- neighbourhood([_,[Fst,Snd,Thrd],_]).
-
-edge_helper(A,B) :-
+opposite(A,B,C) :-
     adj(A,B),
-    (  edge(A)
-    ;  edge(B)
-    ).
+    adj(B,C),
+    A \= C,
+    \+ (adj(A,Bad), adj(C,Bad), Bad \= B).
+
+opposite(A,B,C) :-
+    adj(A,M1),
+    adj(B,M1),
+    adj(A,M2),
+    adj(B,M2),
+    adj(B,M3),
+    adj(C,M3),
+    adj(B,M4),
+    adj(C,M4),
+    M1 > M2,
+    M3 > M4,
+    all_different([A,B,C,M1,M2,M3,M4]).
 
 
-square([[UL,UR],[BL,BR]]) :-
-    adj(UL,UR),
-    adj(UR,BR),
-    adj(BR,BL),
-    adj(BL,UL),
-    UL \= BR,
-    UR \= BL.
-
-square([[A,none],[none,none]]) :- corner(A).
-square([[none,A],[none,none]]) :- corner(A).
-square([[none,none],[A,none]]) :- corner(A).
-square([[none,none],[none,A]]) :- corner(A).
-square([[none,none],[A,B]]) :- edge_helper(A,B).
-square([[A,B],[none,none]]) :- edge_helper(A,B).
-square([[none,A],[none,B]]) :- edge_helper(A,B).
-square([[A,none],[B,none]]) :- edge_helper(A,B).
-
-% none_rows([R0,_,R2]) :-
-%     include(member(none),[R0,R2],NRows),
-%     length(NRows,N),
-%     N < 2.
-
-% none_cols(Rows) :-
-%     transpose(Rows,T),
-%     none_cols(T).
-
-neighbours_set(N,Ns) :-
-    Goal = (square([[A,B],[C,D]]), S = [A,B,C,D], member(N,S), member(O,S), O \= N),
-    aggregate_all(set(O), Goal, Ns).
-
-neighbourhood(M) :-
-    M    = [[UL,UM,UR],[ML,MM,MR],[BL,BM,BR]],
-    MM \= none,
-    square([[UL,UM],[ML,MM]]),
-    square([[UM,UR],[MM,MR]]),
-    square([[ML,MM],[BL,BM]]),
-    square([[MM,MR],[BM,BR]]),
-    neighbours_set(MM,Neighbours),
-    forall(member(Neighbour,Neighbours), member(Neighbour,[UL,UM,UR,ML,MR,BL,BM,BR])),
-    include(dif(none),[UL,UM,UR,ML,MM,MR,BL,BM,BR],Inc),
-    all_different(Inc).
-
-    % forall(member(Neighbour,[UL,UM,UR,ML,MR,BL,BM,BR]), member(Neighbour,Neighbours)),
-
-path(Pattern, Fst, Snd, L, Line) :-
-    \+ call(Pattern, Fst, Snd, Thrd),
-    append([Snd,Fst],L,Line).
-
-path(Pattern, Fst, Snd, L, Line) :-
-    call(Pattern, Fst, Snd, Thrd),           % Pull out the next one.
-    path(Pattern, Snd, Thrd, [Fst|L], Line).
-
-% axis(Fst,Snd,L,L) :-
-%     adj(Fst,Snd),
-%     adj(Snd,Thrd),
-%     \+ (
-%         adj(Fst,Bad),
-%         adj(Bad,Thrd)
-%     ).
-
-% axis(Fst,Snd,L,Line) :-
-%     adj(Fst,Snd),
-%     adj(Snd,Thrd),
-%     \+ (
-%         adj(Fst,Bad),
-%         adj(Bad,Thrd)
-%     ),
-%     axis(Fst,Snd,[Thrd|L],Line).
-
-% % fill_x(A, B, N, Y) :-
-% %     writeln(A),
-% %     corner(B),
-% %     !,
-% %     assertz(coord(A,N,Y)),
-% %     assertz(coord(A,N+1,Y)).
-
-% % fill_x(A, B, N, Y) :-
-% %     \+ corner(B),
-% %     adj(B,C),
-% %     A \= C,
-% %     (  edge(C)
-% %     ;  corner(C)
-% %     ),
-% %     writeln(A),
-% %     M is N + 1,
-% %     write(A,N,Y),
-% %     !,
-% %     fill_x(B, C, M, Y).
+square(A,B,C,D) :-
+    adj(A,B),
+    adj(B,C),
+    adj(C,D),
+    adj(D,A),
+    all_different([A,B,C,D]).
 
 
-% % fill_y(A,B,N) :-
-% %     corner(B),
-% %     !,
-% %     square(A,B,C,D),
-% %     fill_x(A,D,0,N),
-% %     fill_x(B,C,0,N+1).
+line(Fst,Snd,[Fst,Snd],Snd) :- \+ opposite(Fst,Snd,Thrd).
 
-% % fill_y(A,B,N) :-
-% %     writeln("y:"-   N),
-% %     \+ corner(B),
-% %     adj(B,C),
-% %     A \= C,
-% %     (  edge(C)
-% %     ;  corner(C)
-% %     ),
-% %     writeln("Here"- [A,B,C]),
-% %     M is N + 1,
-% %     square(A,B,C,D),
-% %     !,
-% %     fill_x(A,D,0,N),
-% %     fill_y(B,C,M).
+line(Fst,Snd,[Fst|Line],End) :-
+    opposite(Fst,Snd,Thrd),
+    line(Snd,Thrd,Line,End).
 
 
-% % gen_coordinates(Corner,A,B) :-
-% %     once(corner(Corner)),
-% %     adj(Corner,A),
-% %     adj(Corner,B),
-% %     A > B,
-% %     !,
-% %    fill_y(Corner,A,0).
+part1(Center, Line) :-
+    corner(C),
+    square(C,_,N,_),
+    line(C,N,Line,_),
+    length(Line,L),
+    Idx is L // 2,
+    nth0(Idx, Line, Center),
+    !.
+
+
+coords(Light,[0,0]) :- aggregate_all(min(C),corner(C),Light).
+
+coords(Light,[X,Y]) :-
+    X #= 0,
+    Y #> 0,
+    coords(Origin,[0,0]),
+    aggregate_all(min(D),adj(Origin,D),Dir),
+    line(Origin,Dir,Line,_),
+    nth0(Y,Line,Light).
+
+coords(Light,[X,Y]) :-
+    X #> 0,
+    Y #= 0,
+    coords(Origin,[0,0]),
+    aggregate_all(max(D),adj(Origin,D),Dir),
+    line(Origin,Dir,Line,_),
+    nth0(X,Line,Light).
+
+coords(Light,[X,Y]) :-
+    (  nonvar(X)
+    ;  nonvar(Y)
+    ),
+    X #> 0,
+    Y #> 0,
+    coords(C1,[X,0]),
+    coords(C2,[0,Y]),
+    adj(C1,C1D),
+    \+ opposite(_,C1,C1D),
+    adj(C2,C2D),
+    \+ opposite(_,C2,C2D),
+    line(C1,C1D,Col,_),
+    line(C2,C2D,Row,_),
+    intersection(Col,Row,[Light]),
+    !.
+
+coords(Light,[X,Y]) :-
+    nonvar(Light),
+    X #> 0,
+    Y #> 0,
+    adj(Light,D1),
+    adj(Light,D2),
+    D1 \= D2,
+    line(Light,D1,_,X0),
+    line(Light,D2,_,Y0),
+    coords(X0,[0,Y]),
+    coords(Y0,[X,0]),
+    !.
+
+
+dims(N) :-
+    aggregate_all(count,light(L),Count),
+    Count #= N * N,
+    N #>= 0.
+
+flip(CX,CY,[X1,Y1],[X2,Y2]) :-
+    dims(Dims),
+    Mid is Dims // 2,
+    [CX,CY] ins (-1 \/ 1),
+    DX #= Mid - X1,
+    DY #= Mid - Y1,
+    X2 #= Mid + CX * DX,
+    Y2 #= Mid + CY * DY.
+
+offset([DX,DY],[X,Y],[X1,Y1]) :-
+    X1 #= X + DX,
+    Y1 #= Y + DY.
+
+
+rotate(N,[X,Y],[X,Y]) :- N #= 0.
+
+rotate(N,[X,Y],[X2,Y2]) :-
+    N #> 0,
+    dims(Dims),
+    Mid is Dims // 2,
+    XT  #= X - Mid,
+    YT  #= Y - Mid,
+    XT1 #= -YT,
+    YT1 #= XT,
+    X1  #= XT1 + Mid,
+    Y1  #= YT1 + Mid,
+    M   #= N-1,
+    rotate(M,[X1,Y1],[X2,Y2]).
+
+
+fit([],XY,XY).
+fit([Goal|Goals],[X,Y],[Xt,Yt]) :-
+    call(Goal,[X,Y],[X1,Y1]),
+    fit(Goals,[X1,Y1],[Xt,Yt]).
+
+
+fit(Dx,Dy,Fx,Fy,R,[X,Y],[Xt,Yt]) :-
+    Goals = [offset([Dx,Dy]), flip(Fx,Fy), rotate(R)],
+    fit(Goals,[X,Y],[Xt,Yt]).
+
+%    offset([Dx,Dy],[X,Y],[X1,Y1]),
+%    flip(Fx,Fy,[X1,Y1],Xt,Yt),
+%    rotate(R,[X,Y])
+
+coords_eq([X,Y],[A,B]) :-
+    X #= A,
+    Y #= B.
+
+:- use_module(library(clpr)).
+
+part2(Fx,Fy,R,Dx,Dy,C,Targets) :-
+% Targets = [[11,20],[10,22],[11,20],[_,_]],
+    Targets = [[11,20],[10,_],[_,_],[_,_]],
+    % Targets = [[47,30],[29,59],[56,35],[_,_]],
+    maplist(coords,[1,2,3,7],C),
+    maplist(fit(Dx,Dy,Fx,Fy,R),C,C1),
+%    maplist(offset([Dx,Dy]),C,C1),
+%    maplist(flip(Cx,Cy),C1,C2),
+%    maplist(rotate(R),C2,C3),
+    maplist(coords_eq,C1,Targets).
 
 day6(Part, Result) :-
     member(Part, [part1, part2]),
